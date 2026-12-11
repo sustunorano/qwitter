@@ -52,7 +52,7 @@ export function PostForm({ visible, onClose, onSubmit }: Props) {
           </Pressable>
         </View>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
-          <Text style={styles.label}>匿名さん Q27 として投稿</Text>
+          <Text style={styles.label}>匿名で投稿</Text>
           <TextInput
             value={body}
             onChangeText={setBody}

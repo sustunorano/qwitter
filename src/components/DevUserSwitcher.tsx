@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors, fontSize, radius, spacing } from '@/constants/theme';
-import { setMockUser, useCurrentUser, useMockUserKey } from '@/lib/currentUser';
+import { setMockUser, useCurrentUser, useMockUserKey } from '@/lib/auth';
 import { MOCK_USERS } from '@/lib/mockUsers';
 
 /**
@@ -25,8 +25,7 @@ export function DevUserSwitcher() {
       >
         <Ionicons name="person-circle-outline" size={18} color={colors.primary} />
         <Text style={styles.chipText} numberOfLines={1}>
-          {user ? user.name : 'ゲスト'}
-          {user?.isSystemAdmin ? '（運営）' : ''}
+          {user ? (user.isSystemAdmin ? '運営管理者' : user.name.replace(/\s+/g, '')) : 'ゲスト'}
         </Text>
         <Ionicons name="chevron-down" size={14} color={colors.primary} />
       </Pressable>
@@ -70,9 +69,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
-    maxWidth: 170,
-    marginRight: spacing.md,
-    paddingHorizontal: spacing.md,
+    maxWidth: 132,
+    marginRight: spacing.sm,
+    paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
     borderRadius: radius.pill,
     backgroundColor: colors.primarySoft,

@@ -23,10 +23,13 @@
     },
     "scheme": "qwitter",
     "plugins": [
-      "expo-router"
-    ],
-    "experiments": {
-      "typedRoutes": true
-    }
+      "expo-router",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "活動ブログやサークルのカバーに使う写真を選ぶために、写真ライブラリへアクセスします。"
+        }
+      ]
+    ]
   }
 }

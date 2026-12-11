@@ -1,9 +1,43 @@
-/** ① 匿名投稿 の型定義 */
+/** 匿名投稿機能の型定義。Supabase移行時も画面側で扱いやすい形に統一します。 */
+export const POST_MAX_LENGTH = 280;
+
+export const POST_CATEGORIES = [
+  'すべて',
+  '日常',
+  '質問',
+  '授業',
+  '相談',
+  '雑談',
+  'その他',
+] as const;
+
+export type PostCategory = Exclude<(typeof POST_CATEGORIES)[number], 'すべて'>;
+
+export type PostReply = {
+  id: string;
+  authorLabel: string;
+  body: string;
+  createdAt: string;
+  isMine?: boolean;
+};
+
 export type Post = {
   id: string;
-  body: string; // 投稿本文
-  authorLabel: string; // 表示名（匿名なので「匿名さん」など）
-  createdAt: string; // 投稿時刻（今は表示用の文字列。本番では日時データにする）
+  body: string;
+  authorLabel: string;
+  authorId: string;
+  createdAt: string;
   likeCount: number;
   replyCount: number;
+  category: PostCategory;
+  tags: string[];
+  likedByMe: boolean;
+  isMine?: boolean;
+  replies: PostReply[];
+};
+
+export type CreatePostInput = {
+  body: string;
+  category: PostCategory;
+  tags: string[];
 };

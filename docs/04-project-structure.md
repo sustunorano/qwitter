@@ -17,19 +17,19 @@ qwitter/
 │   │       ├── index.tsx          ① 匿名投稿
 │   │       ├── trade.tsx          ② 匿名物々交換
 │   │       ├── community.tsx      ③ コミュニティ
-│   │       ├── circles.tsx        ④ サークル勧誘・新歓
+│   │       ├── clubs/             ④ 部活・サークル（一覧・作成・詳細・カレンダー・ブログ）
 │   │       └── events.tsx         ⑤ お出かけ・メンバー募集
 │   │
 │   ├── features/          ← 【機能ごとの部品】担当者はまずここ
 │   │   ├── posts/             ① types.ts / mockData.ts / PostCard.tsx
 │   │   ├── trade/             ②
 │   │   ├── community/         ③
-│   │   ├── circles/           ④
+│   │   ├── clubs/             ④ 部活・サークル機能
 │   │   └── events/            ⑤
 │   │
 │   ├── components/        ← 【共通部品】全機能で使い回すもの（Card, Tag, ボタン…）
 │   ├── constants/theme.ts ← 色・余白・文字サイズ
-│   └── lib/               ← 外部サービスとの接続など（supabase.ts）
+│   └── lib/               ← 認証窓口（auth.ts）や外部サービス接続（supabase.ts）
 │
 ├── docs/                  ← ドキュメント（このファイルなど）
 │   └── features/              機能ごとの仕様メモ・TODO

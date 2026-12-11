@@ -58,22 +58,12 @@ create table community_messages (
   created_at timestamptz not null default now()
 );
 
--- ④ サークル
-create table circles (
-  id uuid primary key default gen_random_uuid(),
-  name text not null,
-  category text not null,
-  description text,
-  created_at timestamptz not null default now()
-);
-
-create table circle_events (
-  id uuid primary key default gen_random_uuid(),
-  circle_id uuid not null references circles (id) on delete cascade,
-  title text not null,
-  starts_at timestamptz not null,
-  place text
-);
+-- ④ 部活・サークル機能
+-- 正式なテーブル定義・RLS・画像バケット・初期シードデータは以下にあります：
+--   supabase/migrations/20260101000000_clubs_schema.sql
+--   supabase/migrations/20260101000100_clubs_dev_policies.sql
+--   supabase/migrations/20260101000200_club_images_storage.sql
+--   supabase/seed.sql
 
 -- ⑤ お出かけ募集
 create table gatherings (

@@ -19,7 +19,14 @@ import { Tag } from '@/components/Tag';
 import { colors, fontSize, radius, spacing } from '@/constants/theme';
 import { PostCard } from '@/features/posts/PostCard';
 import { PostForm } from '@/features/posts/PostForm';
-import { createPost, createReply, getPosts, savePosts, togglePostLike } from '@/features/posts/api';
+import {
+  createPost,
+  createReply,
+  deletePost,
+  getPosts,
+  isLocalMode,
+  setPostLike,
+} from '@/features/posts/api';
 import { POST_CATEGORIES, type Post, type PostCategory } from '@/features/posts/types';
 
 export default function PostsScreen() {
@@ -31,20 +38,17 @@ export default function PostsScreen() {
   const [selectedPostId, setSelectedPostId] = useState<string | null>(null);
   const [replyText, setReplyText] = useState('');
 
-  const updatePosts = useCallback((updater: (current: Post[]) => Post[]) => {
-    setPosts((current) => {
-      const next = updater(current);
-      void savePosts(next).catch(() => {
-        Alert.alert('保存できませんでした', '端末の空き容量などを確認してください。');
-      });
-      return next;
-    });
+  const showError = useCallback((title: string, e: unknown) => {
+    Alert.alert(title, e instanceof Error ? e.message : '通信状況を確認して、もう一度お試しください。');
   }, []);
 
   const load = useCallback(async () => {
-    const data = await getPosts();
-    setPosts(data);
-  }, []);
+    try {
+      setPosts(await getPosts());
+    } catch (e) {
+      showError('投稿を読み込めませんでした', e);
+    }
+  }, [showError]);
 
   useEffect(() => {
     let mounted = true;
@@ -52,13 +56,14 @@ export default function PostsScreen() {
       .then((data) => {
         if (mounted) setPosts(data);
       })
+      .catch((e) => showError('投稿を読み込めませんでした', e))
       .finally(() => {
         if (mounted) setLoading(false);
       });
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [showError]);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -76,28 +81,56 @@ export default function PostsScreen() {
 
   const selectedPost = posts.find((post) => post.id === selectedPostId) ?? null;
 
-  const handleCreatePost = (input: { body: string; category: PostCategory; tags: string[] }) => {
-    const post = createPost(input);
-    updatePosts((current) => [post, ...current]);
+  const handleCreatePost = async (input: { body: string; category: PostCategory; tags: string[] }) => {
+    try {
+      const post = await createPost(input);
+      setPosts((current) => [post, ...current]);
+    } catch (e) {
+      showError('投稿できませんでした', e);
+    }
   };
 
-  const handleLike = (postId: string) => {
-    updatePosts((current) =>
-      current.map((post) => (post.id === postId ? togglePostLike(post) : post)),
-    );
+  const handleLike = async (postId: string) => {
+    const target = posts.find((post) => post.id === postId);
+    if (!target) return;
+    const liked = !target.likedByMe;
+    const apply = (isLiked: boolean) =>
+      setPosts((current) =>
+        current.map((post) =>
+          post.id === postId
+            ? {
+                ...post,
+                likedByMe: isLiked,
+                likeCount: Math.max(0, post.likeCount + (isLiked ? 1 : -1)),
+              }
+            : post,
+        ),
+      );
+    apply(liked); // 先に画面へ反映して、失敗したら元に戻す
+    try {
+      await setPostLike(postId, liked);
+    } catch (e) {
+      apply(!liked);
+      showError('いいねできませんでした', e);
+    }
   };
 
-  const handleReply = () => {
+  const handleReply = async () => {
     if (!selectedPost || !replyText.trim()) return;
-    const reply = createReply(replyText);
-    updatePosts((current) =>
-      current.map((post) =>
-        post.id === selectedPost.id
-          ? { ...post, replies: [...post.replies, reply], replyCount: post.replyCount + 1 }
-          : post,
-      ),
-    );
-    setReplyText('');
+    const postId = selectedPost.id;
+    try {
+      const reply = await createReply(postId, replyText);
+      setPosts((current) =>
+        current.map((post) =>
+          post.id === postId
+            ? { ...post, replies: [...post.replies, reply], replyCount: post.replyCount + 1 }
+            : post,
+        ),
+      );
+      setReplyText('');
+    } catch (e) {
+      showError('返信できませんでした', e);
+    }
   };
 
   const handleReport = (postId: string) => {
@@ -118,7 +151,15 @@ export default function PostsScreen() {
       {
         text: '削除する',
         style: 'destructive',
-        onPress: () => updatePosts((current) => current.filter((post) => post.id !== postId)),
+        onPress: async () => {
+          try {
+            await deletePost(postId);
+            setPosts((current) => current.filter((post) => post.id !== postId));
+            setSelectedPostId(null);
+          } catch (e) {
+            showError('削除できませんでした', e);
+          }
+        },
       },
     ]);
   };
@@ -132,6 +173,12 @@ export default function PostsScreen() {
         </View>
         <Ionicons name="sparkles-outline" size={23} color={colors.primary} />
       </View>
+
+      {isLocalMode ? (
+        <Text style={styles.localNotice}>
+          お試しモード：投稿はこの端末の中だけに保存されます（Supabase未設定）
+        </Text>
+      ) : null}
 
       <View style={styles.filterContainer}>
         <FlatList
@@ -259,6 +306,13 @@ const styles = StyleSheet.create({
   },
   headingTitle: { color: colors.text, fontSize: fontSize.xl, fontWeight: '800' },
   headingSub: { color: colors.textSub, fontSize: fontSize.sm, marginTop: spacing.xs },
+  localNotice: {
+    backgroundColor: colors.primarySoft,
+    color: colors.primary,
+    fontSize: fontSize.sm,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+  },
   filterContainer: { borderBottomWidth: 1, borderBottomColor: colors.border },
   filterList: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md, gap: spacing.sm },
   filterChip: {

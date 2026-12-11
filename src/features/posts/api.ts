@@ -1,67 +1,20 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { isSupabaseConfigured } from '@/lib/supabase';
 
-import { mockPosts } from './mockData';
-import type { CreatePostInput, Post, PostReply } from './types';
-
-const POSTS_STORAGE_KEY = '@qwitter/posts/v1';
-const LOCAL_AUTHOR_ID = 'local-current-user';
-const LOCAL_AUTHOR_LABEL = '匿名さん Q27';
+import type { PostsBackend } from './backend';
+import { localBackend } from './localBackend';
+import { remoteBackend } from './remoteBackend';
 
 /**
- * 投稿データの入出力をまとめた層です。
- * 現在はAsyncStorageを利用し、Supabase移行時はこのファイルの実装を差し替えます。
+ * 画面（src/app/(tabs)/index.tsx）はこのファイルの関数だけを使います。
+ * Supabase の設定（.env）があれば全員で共有される Supabase に、なければ端末内の保存に切り替わります。
  */
-export async function getPosts(): Promise<Post[]> {
-  try {
-    const stored = await AsyncStorage.getItem(POSTS_STORAGE_KEY);
-    if (stored) {
-      const parsed: unknown = JSON.parse(stored);
-      if (Array.isArray(parsed)) return parsed as Post[];
-    }
+const backend: PostsBackend = isSupabaseConfigured ? remoteBackend : localBackend;
 
-    await savePosts(mockPosts);
-    return mockPosts;
-  } catch {
-    return mockPosts;
-  }
-}
+/** true のとき、投稿はこの端末の中だけに保存される（お試しモード）。 */
+export const isLocalMode = !isSupabaseConfigured;
 
-export async function savePosts(posts: Post[]): Promise<void> {
-  await AsyncStorage.setItem(POSTS_STORAGE_KEY, JSON.stringify(posts));
-}
-
-export function createPost(input: CreatePostInput): Post {
-  return {
-    id: `post-${Date.now()}`,
-    body: input.body.trim(),
-    authorLabel: LOCAL_AUTHOR_LABEL,
-    authorId: LOCAL_AUTHOR_ID,
-    createdAt: 'たった今',
-    likeCount: 0,
-    replyCount: 0,
-    category: input.category,
-    tags: input.tags,
-    likedByMe: false,
-    isMine: true,
-    replies: [],
-  };
-}
-
-export function togglePostLike(post: Post): Post {
-  const likedByMe = !post.likedByMe;
-  return {
-    ...post,
-    likedByMe,
-    likeCount: Math.max(0, post.likeCount + (likedByMe ? 1 : -1)),
-  };
-}
-
-export function createReply(body: string): PostReply {
-  return {
-    id: `reply-${Date.now()}`,
-    authorLabel: LOCAL_AUTHOR_LABEL,
-    body: body.trim(),
-    createdAt: 'たった今',
-    isMine: true,
-  };
-}
+export const getPosts = backend.getPosts;
+export const createPost = backend.createPost;
+export const deletePost = backend.deletePost;
+export const setPostLike = backend.setLike;
+export const createReply = backend.createReply;
